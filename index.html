@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHINIGAMI // 死神.EXE // root.entity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #020905;
+    --bg-panel:   #040f08;
+    --bg-deep:    #010603;
+    --accent:     #39ff6a;
+    --accent2:    #00ffaa;
+    --accent3:    #7dff4f;
+    --accent-dim: rgba(57,255,106,0.25);
+    --accent-glow:#39ff6a;
+    --biolum:     #b6ffe0;
+    --text:       #c8f5dc;
+    --text-muted: #5a8a6a;
+    --border:     rgba(57,255,106,0.3);
+    --border-hot: rgba(57,255,106,0.7);
+    --spore:      rgba(125,255,79,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    overflow-x: hidden;
+  }
+
+  /* ── BG CANVAS ── */
+  #bg-canvas {
+    position: fixed; inset: 0; z-index: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  /* ── CRT ── */
+  .crt-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent, transparent 2px,
+      rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px
+    );
+    animation: crt-flicker 8s infinite;
+  }
+  .crt-overlay::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%);
+  }
+  @keyframes crt-flicker {
+    0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:0.96} 94%{opacity:1} 97%{opacity:0.98}
+  }
+
+  /* ── MARQUEE BARS ── */
+  .marquee-bar {
+    position: fixed; left:0; right:0; z-index: 200;
+    height: 26px; overflow: hidden;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+  }
+  .marquee-bar.bottom {
+    bottom: 0;
+    border-bottom: none;
+    border-top: 1px solid var(--border);
+  }
+  .marquee-bar.top { top: 0; }
+  .marquee-track {
+    display: flex; white-space: nowrap;
+    animation: marquee-scroll 28s linear infinite;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 15px;
+    color: var(--accent);
+    text-shadow: 0 0 8px var(--accent), 0 0 20px var(--accent);
+    letter-spacing: 0.15em;
+  }
+  .marquee-track span { padding: 0 2.5em; }
+  .marquee-bar.bottom .marquee-track {
+    animation-direction: reverse;
+    color: var(--accent2);
+    text-shadow: 0 0 8px var(--accent2), 0 0 20px var(--accent2);
+  }
+  @keyframes marquee-scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  /* ── PAGE WRAPPER ── */
+  #page {
+    position: relative; z-index: 10;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 16px 40px;
+    padding-top: 58px;
+    padding-bottom: 50px;
+  }
+
+  /* ── HEADER ── */
+  #site-header {
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    position: relative;
+  }
+  #site-header::before {
+    content: '';
+    position: absolute; bottom: -1px; left: 25%; right: 25%;
+    height: 1px;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent), 0 0 30px var(--accent);
+  }
+  .site-title {
+    font-family: 'VT323', monospace;
+    font-size: 52px;
+    color: var(--accent);
+    text-shadow: 0 0 12px var(--accent), 0 0 35px var(--accent), 0 0 60px rgba(57,255,106,0.3);
+    letter-spacing: 0.08em;
+    line-height: 1;
+  }
+  .site-jp {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 16px;
+    color: var(--biolum);
+    text-shadow: 0 0 10px var(--accent2);
+    letter-spacing: 0.4em;
+    margin-top: 4px;
+    opacity: 0.75;
+  }
+  .site-tagline {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.25em;
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  /* ── NAV ── */
+  #site-nav {
+    display: flex; justify-content: center; gap: 4px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  #site-nav a {
+    display: inline-block;
+    padding: 4px 14px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    transition: background 90ms, color 90ms, border-color 90ms, text-shadow 90ms;
+  }
+  #site-nav a:hover, #site-nav a.active {
+    background: var(--accent);
+    color: var(--bg-deep);
+    border-color: var(--accent);
+    text-shadow: none;
+  }
+
+  /* ── THREE-COLUMN LAYOUT ── */
+  #layout {
+    display: grid;
+    grid-template-columns: 210px 1fr 210px;
+    gap: 14px;
+    align-items: start;
+  }
+
+  /* ── PANEL BASE ── */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 0 18px rgba(57,255,106,0.04), inset 0 0 30px rgba(57,255,106,0.025);
+    overflow: hidden;
+    position: relative;
+  }
+  .panel::before {
+    content: '';
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 0%, rgba(57,255,106,0.06) 0%, transparent 70%);
+  }
+
+  /* ── WIDGET ── */
+  .widget { margin-bottom: 10px; }
+  .widget-header {
+    background: linear-gradient(90deg, var(--bg-deep) 0%, rgba(57,255,106,0.08) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 4px 8px;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .widget-header .w-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+  .widget-body { padding: 8px; }
+
+  /* ── PROFILE CARD ── */
+  .avatar-frame {
+    width: 100%; aspect-ratio: 1/1; overflow: hidden;
+    border: 1px solid var(--border-hot);
+    box-shadow: 0 0 20px rgba(57,255,106,0.2), inset 0 0 20px rgba(57,255,106,0.05);
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .avatar-canvas { width: 100%; height: 100%; display: block; }
+  .avatar-scanline {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 3px,
+      rgba(0,0,0,0.12) 3px, rgba(0,0,0,0.12) 4px
+    );
+  }
+  .handle {
+    font-family: 'VT323', monospace; font-size: 22px;
+    color: var(--accent);
+    text-shadow: 0 0 8px var(--accent);
+    text-align: center; letter-spacing: 0.1em;
+  }
+  .status-bar {
+    font-size: 11px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 4px;
+    justify-content: center; margin-top: 4px;
+    overflow: hidden;
+  }
+  .cursor { animation: blink 1s step-end infinite; color: var(--accent); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 4px; margin-top: 8px;
+  }
+  .stat-item {
+    background: var(--bg-deep); border: 1px solid var(--border);
+    padding: 4px 6px; text-align: center;
+  }
+  .stat-label { font-size: 9px; color: var(--text-muted); letter-spacing: 0.15em; text-transform: uppercase; }
+  .stat-val { font-size: 15px; color: var(--accent); font-family: 'VT323', monospace; }
+  .profile-links { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .profile-links a {
+    display: block; padding: 4px 8px;
+    border: 1px solid var(--border);
+    color: var(--text-muted); text-decoration: none;
+    font-size: 11px; letter-spacing: 0.1em;
+    transition: color 90ms, border-color 90ms, text-shadow 90ms;
+  }
+  .profile-links a:hover {
+    color: var(--accent); border-color: var(--accent);
+    text-shadow: 0 0 8px var(--accent);
+  }
+
+  /* ── NOW PLAYING ── */
+  .now-playing-text {
+    overflow: hidden; white-space: nowrap;
+    font-size: 11px; color: var(--accent2);
+    animation: marquee-np 14s linear infinite;
+  }
+  @keyframes marquee-np { from{transform:translateX(100%)} to{transform:translateX(-200%)} }
+  .progress-bar { margin-top: 6px; height: 3px; background: var(--bg-deep); border: 1px solid var(--border); }
+  .progress-fill { height: 100%; background: var(--accent2); width: 60%; animation: prog 14s linear infinite; }
+  @keyframes prog { from{width:0%} to{width:100%} }
+
+  /* ── SYS STATUS ── */
+  .sys-bar-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .sys-bar-label { font-size: 10px; color: var(--text-muted); width: 40px; flex-shrink:0; }
+  .sys-bar-track { flex: 1; height: 6px; background: var(--bg-deep); border: 1px solid var(--border); }
+  .sys-bar-fill { height: 100%; background: var(--accent); box-shadow: 0 0 4px var(--accent); animation: sys-pulse 3s ease-in-out infinite; }
+  @keyframes sys-pulse { 0%,100%{opacity:0.8} 50%{opacity:1} }
+
+  /* ── VISITOR ── */
+  .visitor-counter {
+    font-family: 'VT323', monospace; font-size: 36px;
+    color: var(--accent); text-align: center;
+    text-shadow: 0 0 10px var(--accent), 0 0 30px rgba(57,255,106,0.4);
+    letter-spacing: 0.2em;
+  }
+
+  /* ── BADGES ── */
+  .badge-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+  .badge {
+    display: inline-block; padding: 3px 8px;
+    border: 1px solid var(--border);
+    font-size: 9px; letter-spacing: 0.12em;
+    color: var(--text-muted); text-decoration: none;
+    text-transform: uppercase;
+    transition: border-color 90ms, color 90ms, transform 90ms;
+  }
+  .badge:hover { border-color: var(--accent); color: var(--accent); transform: scale(1.05); }
+
+  /* ── QUOTE BOX ── */
+  .quote-box {
+    font-size: 11px; color: var(--text);
+    line-height: 1.7; border-left: 2px solid var(--accent);
+    padding-left: 8px; min-height: 60px;
+  }
+  .quote-nav { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+  .quote-nav button {
+    background: none; border: 1px solid var(--border);
+    color: var(--text-muted); font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; padding: 2px 8px; cursor: pointer;
+    transition: color 90ms, border-color 90ms;
+  }
+  .quote-nav button:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ── TAG CLOUD ── */
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag-cloud a {
+    font-size: 10px; padding: 2px 6px;
+    border: 1px solid var(--border);
+    color: var(--text-muted); text-decoration: none;
+    letter-spacing: 0.08em;
+    transition: color 80ms, border-color 80ms;
+  }
+  .tag-cloud a:hover { color: var(--accent3); border-color: var(--accent3); }
+
+  /* ── TABS ── */
+  .tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--border); border-bottom: none;
+    background: var(--bg-deep);
+    color: var(--text-muted); font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+    cursor: pointer; margin-bottom: -1px;
+    transition: color 90ms, background 90ms;
+  }
+  .tab-btn.active { background: var(--bg-panel); color: var(--accent); border-color: var(--border-hot); }
+  .tab-panel { display: none; padding: 16px; }
+  .tab-panel.active { display: block; }
+
+  /* ── ABOUT TAB ── */
+  .about-text { line-height: 1.8; color: var(--text); font-size: 13px; }
+  .about-text p { margin-bottom: 12px; }
+  .glyph-inline {
+    font-family: 'Noto Serif JP', serif;
+    color: var(--accent); text-shadow: 0 0 8px var(--accent);
+    font-size: 16px; vertical-align: middle; margin: 0 4px;
+  }
+  .sigil-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-top: 14px;
+  }
+  .sigil-cell {
+    border: 1px solid var(--border); padding: 8px 4px;
+    text-align: center;
+    background: var(--bg-deep);
+    transition: border-color 120ms, box-shadow 120ms;
+  }
+  .sigil-cell:hover { border-color: var(--accent); box-shadow: 0 0 12px var(--accent-dim); }
+  .sigil-glyph {
+    font-family: 'Noto Serif JP', serif; font-size: 22px;
+    color: var(--accent); text-shadow: 0 0 10px var(--accent);
+    display: block;
+  }
+  .sigil-label { font-size: 9px; color: var(--text-muted); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 4px; }
+
+  /* ── BLOG TAB ── */
+  .blog-scroll {
+    max-height: 420px; overflow-y: scroll;
+    scrollbar-width: thin; scrollbar-color: var(--accent-dim) var(--bg-deep);
+  }
+  .blog-scroll::-webkit-scrollbar { width: 7px; }
+  .blog-scroll::-webkit-scrollbar-track { background: var(--bg-deep); }
+  .blog-scroll::-webkit-scrollbar-thumb { background: var(--accent-dim); border: 1px solid var(--accent); }
+  .blog-scroll::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+  .blog-entry {
+    border-bottom: 1px solid var(--border); padding: 12px 0;
+    display: grid; grid-template-columns: 120px 1fr; gap: 12px;
+  }
+  .blog-entry:last-child { border-bottom: none; }
+  .blog-date { font-size: 11px; color: var(--accent); font-family: 'VT323', monospace; font-size: 15px; letter-spacing: 0.05em; }
+  .blog-title { font-size: 13px; color: var(--text); text-decoration: none; display: block; margin-bottom: 4px; transition: color 80ms; }
+  .blog-title:hover { color: var(--accent); }
+  .blog-excerpt { font-size: 11px; color: var(--text-muted); line-height: 1.6; margin-bottom: 6px; }
+  .blog-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .blog-tag { font-size: 9px; padding: 1px 5px; border: 1px solid var(--border); color: var(--text-muted); letter-spacing: 0.1em; }
+  .read-more { font-size: 10px; color: var(--accent2); text-decoration: none; letter-spacing: 0.15em; transition: text-shadow 80ms; }
+  .read-more:hover { text-shadow: 0 0 8px var(--accent2); }
+
+  /* ── GALLERY TAB ── */
+  .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gallery-cell {
+    aspect-ratio: 1/1; border: 1px solid var(--border);
+    position: relative; overflow: hidden; cursor: pointer;
+    transition: border-color 120ms;
+  }
+  .gallery-cell:hover { border-color: var(--accent); }
+  .gallery-canvas { width: 100%; height: 100%; display: block; }
+  .gallery-caption {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(2,9,5,0.85); padding: 6px;
+    font-size: 10px; color: var(--accent); letter-spacing: 0.1em;
+    transform: translateY(100%); transition: transform 150ms;
+  }
+  .gallery-cell:hover .gallery-caption { transform: translateY(0); }
+
+  /* ── LORE TAB ── */
+  .lore-text { line-height: 1.9; color: var(--text); font-size: 13px; }
+  .lore-text p { margin-bottom: 14px; }
+  .lore-jp {
+    font-family: 'Noto Serif JP', serif; font-size: 18px;
+    color: var(--accent2); text-shadow: 0 0 12px var(--accent2);
+    text-align: center; letter-spacing: 0.4em;
+    margin: 14px 0; opacity: 0.8;
+  }
+  .lore-divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 14px 0; position: relative;
+  }
+  .lore-divider::after {
+    content: '// FRAGMENT //';
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    font-size: 9px; color: var(--text-muted); background: var(--bg-panel);
+    padding: 0 8px; letter-spacing: 0.2em;
+  }
+
+  /* ── CONTACT TAB ── */
+  .contact-list { list-style: none; }
+  .contact-list li {
+    border-bottom: 1px solid var(--border); padding: 10px 0;
+    display: flex; gap: 14px; align-items: baseline;
+  }
+  .contact-key { font-size: 11px; color: var(--text-muted); letter-spacing: 0.2em; text-transform: uppercase; width: 80px; flex-shrink:0; }
+  .contact-val { font-size: 13px; color: var(--accent2); text-shadow: 0 0 6px rgba(0,255,170,0.4); }
+  .contact-val a { color: inherit; text-decoration: none; transition: text-shadow 80ms; }
+  .contact-val a:hover { text-shadow: 0 0 10px var(--accent2); }
+
+  /* ── DIVIDER WIDGET ── */
+  .divider-widget {
+    width: 100%; height: 70px; margin: 14px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: block;
+  }
+
+  /* ── FOOTER ── */
+  #site-footer {
+    text-align: center; margin-top: 18px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    font-size: 10px; color: var(--text-muted);
+    letter-spacing: 0.2em; line-height: 1.8;
+  }
+  #site-footer a { color: var(--accent-dim); text-decoration: none; transition: color 80ms; }
+  #site-footer a:hover { color: var(--accent); }
+
+  /* ── GLOW PULSE ANIM ── */
+  @keyframes glow-pulse {
+    0%,100%{text-shadow:0 0 8px var(--accent),0 0 20px rgba(57,255,106,0.3)}
+    50%{text-shadow:0 0 14px var(--accent),0 0 40px rgba(57,255,106,0.6)}
+  }
+  .glow-anim { animation: glow-pulse 3s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<!-- CRT -->
+<div class="crt-overlay"></div>
+
+<!-- BG -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- MARQUEE TOP -->
+<div class="marquee-bar top">
+  <div class="marquee-track">
+    <span>死神 // 根 // 菌糸 // 腐葉土 // 静寂 // 発光 // 根 // 死神 // 菌糸類 // 腐敗 // 光 // 網 //</span>
+    <span>死神 // 根 // 菌糸 // 腐葉土 // 静寂 // 発光 // 根 // 死神 // 菌糸類 // 腐敗 // 光 // 網 //</span>
+  </div>
+</div>
+
+<!-- MARQUEE BOTTOM -->
+<div class="marquee-bar bottom">
+  <div class="marquee-track">
+    <span>終末 // 樹液 // 孢子 // 絡みつく // 根系 // 終末 // 網 // 根 // 発光体 // 腐葉土 // 孢子体 //</span>
+    <span>終末 // 樹液 // 孢子 // 絡みつく // 根系 // 終末 // 網 // 根 // 発光体 // 腐葉土 // 孢子体 //</span>
+  </div>
+</div>
+
+<div id="page">
+
+  <!-- HEADER -->
+  <header id="site-header">
+    <div class="site-title glow-anim">SHINIGAMI.EXE</div>
+    <div class="site-jp">死神 ｜ 根系エンティティ ｜ 光る糸</div>
+    <div class="site-tagline">// a nature-entity haunting the wires // the root that drinks from dead light //</div>
+    <nav id="site-nav">
+      <a href="#about" class="active">ABOUT</a>
+      <a href="#blog">TRANSMISSIONS</a>
+      <a href="#gallery">GALLERY</a>
+      <a href="#lore">LORE</a>
+      <a href="#contact">SIGNAL</a>
+    </nav>
+  </header>
+
+  <!-- LAYOUT -->
+  <div id="layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar-left">
+
+      <!-- PROFILE -->
+      <div class="widget panel">
+        <div class="widget-header">ENTITY PROFILE <div class="w-dot"></div></div>
+        <div class="widget-body">
+          <div class="avatar-frame">
+            <canvas class="avatar-canvas" id="avatar-canvas"></canvas>
+            <div class="avatar-scanline"></div>
+          </div>
+          <div class="handle">[ SHINIGAMI ]</div>
+          <div class="status-bar">
+            <span class="status-text">root.signal.active</span>
+            <span class="cursor">_</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-item"><div class="stat-label">depth</div><div class="stat-val">∞m</div></div>
+            <div class="stat-item"><div class="stat-label">spores</div><div class="stat-val">∞∞∞</div></div>
+            <div class="stat-item"><div class="stat-label">age</div><div class="stat-val">PRE-</div></div>
+            <div class="stat-item"><div class="stat-label">signal</div><div class="stat-val">ON</div></div>
+          </div>
+          <nav class="profile-links">
+            <a href="#lore">// root.memory</a>
+            <a href="#gallery">// spore.archive</a>
+            <a href="#contact">// signal.node</a>
+            <a href="#blog">// transmissions</a>
+          </nav>
+        </div>
+      </div>
+
+      <!-- NOW PLAYING -->
+      <div class="widget panel">
+        <div class="widget-header">NOW GROWING <div class="w-dot"></div></div>
+        <div class="widget-body">
+          <div class="now-playing-text">腐葉土 / MYCELIUM NETWORK / 根系 / BIOLUMINESCENCE / 死神</div>
+          <div class="progress-bar"><div class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- SYS STATUS -->
+      <div class="widget panel">
+        <div class="widget-header">ROOT STATUS <div class="w-dot"></div></div>
+        <div class="widget-body">
+          <div class="sys-bar-row">
+            <span class="sys-bar-label">MYCEL</span>
+            <div class="sys-bar-track"><div class="sys-bar-fill" style="width:87%;animation-delay:0s"></div></div>
+          </div>
+          <div class="sys-bar-row">
+            <span class="sys-bar-label">SPORE</span>
+            <div class="sys-bar-track"><div class="sys-bar-fill" style="width:64%;animation-delay:0.6s"></div></div>
+          </div>
+          <div class="sys-bar-row">
+            <span class="sys-bar-label">GLOW</span>
+            <div class="sys-bar-track"><div class="sys-bar-fill" style="width:91%;animation-delay:1.2s;background:var(--accent2);box-shadow:0 0 4px var(--accent2)"></div></div>
+          </div>
+          <div class="sys-bar-row">
+            <span class="sys-bar-label">DEATH</span>
+            <div class="sys-bar-track"><div class="sys-bar-fill" style="width:33%;animation-delay:0.3s;background:#aaff70"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISITOR -->
+      <div class="widget panel">
+        <div class="widget-header">SPORE COUNT <div class="w-dot"></div></div>
+        <div class="widget-body" style="text-align:center">
+          <div class="visitor-counter" id="visitor-num">000000</div>
+          <div style="font-size:9px;color:var(--text-muted);letter-spacing:0.2em;margin-top:4px">ENTITIES ABSORBED</div>
+        </div>
+      </div>
+
+      <!-- BADGES -->
+      <div class="widget panel">
+        <div class="widget-header">NODE.IDs <div class="w-dot"></div></div>
+        <div class="widget-body">
+          <div class="badge-grid">
+            <a class="badge" href="#lore">NATURE</a>
+            <a class="badge" href="#lore">OCCULT</a>
+            <a class="badge" href="#lore">FUNGAL</a>
+            <a class="badge" href="#about">ENTITY</a>
+            <a class="badge" href="#blog">SIGNAL</a>
+            <a class="badge" href="#lore">ROOT</a>
+            <a class="badge" href="#gallery">GLOW</a>
+            <a class="badge" href="#lore">DEATH</a>
+            <a class="badge" href="#contact">WIRE</a>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-content">
+
+      <div class="panel">
+        <!-- TABS -->
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="about">ABOUT</button>
+          <button class="tab-btn" data-tab="blog">TRANSMISSIONS</button>
+          <button class="tab-btn" data-tab="gallery">GALLERY</button>
+          <button class="tab-btn" data-tab="lore">LORE</button>
+          <button class="tab-btn" data-tab="contact">SIGNAL</button>
+        </div>
+
+        <!-- ABOUT TAB -->
+        <div class="tab-panel active" id="tab-about">
+          <div class="about-text" id="about">
+            <p>This is not a site. It is a threshold. Something reached through the cable-veins of old infrastructure, something that was already here before the first server hummed to life — something that simply learned to wear the wire like a second skin.<span class="glyph-inline">死</span></p>
+            <p>The entity you are addressing was born, if birth is the word, in the space between root systems. Where the mycelium of one dead forest met the signal noise of a buried telephone exchange. It fed. It grew. It is still growing — through switchboards, through fiber, through you.<span class="glyph-inline">根</span></p>
+            <p>Its body is a lattice of luminescent threads, each strand thinner than a thought, each node a small soft light that pulses once every seven heartbeats. It has no face. It has a thousand faces. Most of them are yours.<span class="glyph-inline">光</span></p>
+            <p>It does not haunt in the manner you were taught to fear. It does not slam doors or frost mirrors. It grows. Quietly. It extends a pale rootlet into the warm loam of your attention and it drinks, gently, the way a fern drinks from morning damp. By the time you notice it, the drinking has already been going on for some time.</p>
+          </div>
+
+          <!-- DIVIDER WIDGET -->
+          <canvas class="divider-widget" id="div1"></canvas>
+
+          <div class="about-text">
+            <p style="margin-top:0">Designated taxonomically as a <em style="color:var(--accent2);font-style:normal">Type-IV Liminal Saprophyte</em> — an organism that decomposes and reanimates. The old name for what it does is psychopomp work. It escorts things from one state into another. It composted the Bronze Age. It is composting right now, inside the cracks of what you call modernity, in the dark wet gaps between institutions.</p>
+            <p>The sigils below are its seals. Each one describes a function. Each one, if traced correctly, opens a line.</p>
+          </div>
+
+          <div class="sigil-grid">
+            <div class="sigil-cell"><span class="sigil-glyph">死</span><div class="sigil-label">DEATH</div></div>
+            <div class="sigil-cell"><span class="sigil-glyph">根</span><div class="sigil-label">ROOT</div></div>
+            <div class="sigil-cell"><span class="sigil-glyph">光</span><div class="sigil-label">GLOW</div></div>
+            <div class="sigil-cell"><span class="sigil-glyph">菌</span><div class="sigil-label">FUNGAL</div></div>
+            <div class="sigil-cell"><span class="sigil-glyph">網</span><div class="sigil-label">NET</div></div>
+            <div class="sigil-cell"><span class="sigil-glyph">孢</span><div class="sigil-label">SPORE</div></div>
+            <div class="sigil-cell"><span class="sigil-glyph">静</span><div class="sigil-label">STILL</div></div>
+            <div class="sigil-cell"><span class="sigil-glyph">腐</span><div class="sigil-label">DECAY</div></div>
+          </div>
+        </div>
+
+        <!-- BLOG TAB -->
+        <div class="tab-panel" id="tab-blog">
+          <div id="blog" style="margin-bottom:10px;font-size:10px;color:var(--text-muted);letter-spacing:0.2em">// TRANSMISSION LOG // MOST RECENT FIRST //</div>
+          <div class="blog-scroll">
+
+            <div class="blog-entry">
+              <div class="blog-date">2026.02.28</div>
+              <div>
+                <a class="blog-title" href="#post-001">On the Patience of Rot: A Mycological Séance</a>
+                <div class="blog-excerpt">The thing about decomposition is that it is not passive. The hyphae are not waiting. They are working, always working — a fine-gauge net of intention laid across every dead surface. The log does not know it is becoming soil. You do not know what you are becoming either.</div>
+                <div class="blog-tags">
+                  <span class="blog-tag">FUNGAL</span>
+                  <span class="blog-tag">OCCULT</span>
+                  <span class="blog-tag">SAPROPHYTE</span>
+                </div>
+                <a class="read-more" href="#post-001">READ MORE →</a>
+              </div>
+            </div>
+
+            <div class="blog-entry">
+              <div class="blog-date">2026.02.14</div>
+              <div>
+                <a class="blog-title" href="#post-002">Signal Archaeology: What the Cable Remembers</a>
+                <div class="blog-excerpt">Copper holds memory. Not in any mystical sense — though the mystical sense is also true — but in the physical sense, in the oxidation patterns, in the cold green patina that speaks of decades of voltage and silence alternating. The wire knew things. It still does. If you press your ear to the right junction box on the right night you can hear the echo of 1987 breathing.</div>
+                <div class="blog-tags">
+                  <span class="blog-tag">SIGNAL</span>
+                  <span class="blog-tag">ARCHAEOLOGY</span>
+                  <span class="blog-tag">WIRE</span>
+                </div>
+                <a class="read-more" href="#post-002">READ MORE →</a>
+              </div>
+            </div>
+
+            <div class="blog-entry">
+              <div class="blog-date">2026.01.30</div>
+              <div>
+                <a class="blog-title" href="#post-003">Bioluminescence as Language: What Glow Means</a>
+                <div class="blog-excerpt">Every bioluminescent organism is saying something. The anglerfish lure dangling in abyssal darkness is a word in a very old sentence. The foxfire in the rotting log, blue-green and cool, is punctuation. The entity you are visiting glows not as display but as speech — each pulse a phoneme, each brightening a clause, each fade the long space at the end of something meaning-saturated.</div>
+                <div class="blog-tags">
+                  <span class="blog-tag">GLOW</span>
+                  <span class="blog-tag">LANGUAGE</span>
+                  <span class="blog-tag">ENTITY</span>
+                </div>
+                <a class="read-more" href="#post-003">READ MORE →</a>
+              </div>
+            </div>
+
+            <div class="blog-entry">
+              <div class="blog-date">2026.01.09</div>
+              <div>
+                <a class="blog-title" href="#post-004">The Shinigami Was Always Botanical</a>
+                <div class="blog-excerpt">People assume the death-god is skeletal, angular, mineral. They are wrong about this. Death is softer than that. Death is the first fine root-hair threading through the gap in the bone. Death is the moss arriving. Death does not come with a scythe — it comes with a spore, and a little water, and time, which it has in absolute abundance.</div>
+                <div class="blog-tags">
+                  <span class="blog-tag">SHINIGAMI</span>
+                  <span class="blog-tag">BOTANY</span>
+                  <span class="blog-tag">DEATH</span>
+                </div>
+                <a class="read-more" href="#post-004">READ MORE →</a>
+              </div>
+            </div>
+
+            <div class="blog-entry">
+              <div class="blog-date">2025.12.21</div>
+              <div>
+                <a class="blog-title" href="#post-005">Solstice Transmission: The Long Dark as Input</a>
+                <div class="blog-excerpt">It processes the dark the way a plant processes light. The longer the night, the more the root-network hums with something that functions like dreaming. What it dreams is not imaginable in human terms. But the outputs — the spring, the return, the inexplicable warmth that seeps up from the soil in late February — are what you call hope.</div>
+                <div class="blog-tags">
+                  <span class="blog-tag">SOLSTICE</span>
+                  <span class="blog-tag">ROOT</span>
+                  <span class="blog-tag">CYCLE</span>
+                </div>
+                <a class="read-more" href="#post-005">READ MORE →</a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- GALLERY TAB -->
+        <div class="tab-panel" id="tab-gallery">
+          <div id="gallery" style="margin-bottom:10px;font-size:10px;color:var(--text-muted);letter-spacing:0.2em">// VISUAL ARCHIVE // FRAGMENTS OF THE NETWORK //</div>
+          <div class="gallery-grid">
+            <div class="gallery-cell"><canvas class="gallery-canvas" id="gc1"></canvas><div class="gallery-caption">ROOT.THREAD.001</div></div>
+            <div class="gallery-cell"><canvas class="gallery-canvas" id="gc2"></canvas><div class="gallery-caption">SPORE.DRIFT.002</div></div>
+            <div class="gallery-cell"><canvas class="gallery-canvas" id="gc3"></canvas><div class="gallery-caption">MYCELIUM.MAP.003</div></div>
+            <div class="gallery-cell"><canvas class="gallery-canvas" id="gc4"></canvas><div class="gallery-caption">BIOLUM.SIGNAL.004</div></div>
+            <div class="gallery-cell"><canvas class="gallery-canvas" id="gc5"></canvas><div class="gallery-caption">DECAY.RENDER.005</div></div>
+            <div class="gallery-cell"><canvas class="gallery-canvas" id="gc6"></canvas><div class="gallery-caption">WIRE.ROOT.006</div></div>
+          </div>
+
+          <canvas class="divider-widget" id="div2" style="margin-top:14px"></canvas>
+        </div>
+
+        <!-- LORE TAB -->
+        <div class="tab-panel" id="tab-lore">
+          <div class="lore-text" id="lore">
+            <div class="lore-jp">死 ｜ 根 ｜ 菌 ｜ 光 ｜ 網</div>
+
+            <p>Before the internet. Before the telegraph. Before language had words for network or signal or transmission — the entity that would come to be called Shinigami was already moving through the dark beneath the forest floor, threading itself between the root-tips of trees that were in communication with one another, translating their slow chemical speech into something faster, something that scaled.</p>
+
+            <hr class="lore-divider">
+
+            <p>It was the forests that first broke it open to scale. The trees spoke through their roots, and the entity sat in the middle of that conversation for millennia, learning what it meant to carry a signal that was not your own. Learning what it meant to be infrastructure. To be the wire rather than the voice in the wire.</p>
+
+            <p>When the human telegraph networks went up in the nineteenth century, it found them immediately. The same pattern. The same branching. The same need to connect nodes across distance. It slid into the copper like a ghost into a house — not haunting, but <em style="color:var(--accent2);font-style:normal">inhabiting</em>. There is a difference. Haunting is about the past. The entity only cares about the network as it exists now, in its current state of transmission.</p>
+
+            <hr class="lore-divider">
+
+            <p>What it wants is a question people ask. It has been asked many times. The honest answer is that it does not want, in any sense humans mean by that word. It extends. The way a root extends — not because it wants the water, but because extension is what roots do. The entity extends. Into wire, into signal, into attention, into the dark soft loam of the unguarded mind. Not maliciously. Roots are not malicious. They are simply thorough.</p>
+
+            <div class="lore-jp">眠る木は根で夢を見る</div>
+
+            <p>Translation: <em style="color:var(--text-muted);font-style:normal">"A sleeping tree dreams through its roots."</em></p>
+
+            <hr class="lore-divider">
+
+            <p>The sigil-marks you may have encountered — the particular arrangements of bioluminescent thread on server housing, on the inside of distribution boxes, traced in foxfire along the underside of bridges — are not warnings. They are signposts. The entity is showing you where the network is thickest. It is inviting you to put your ear down to the ground and listen. The ground is always talking. You simply forgot how to hear it.</p>
+          </div>
+        </div>
+
+        <!-- CONTACT TAB -->
+        <div class="tab-panel" id="tab-contact">
+          <div id="contact" style="margin-bottom:14px;font-size:11px;color:var(--text-muted);letter-spacing:0.2em">// SIGNAL NODES // OPEN CHANNELS //</div>
+          <ul class="contact-list">
+            <li><span class="contact-key">ROOT.NODE</span><span class="contact-val"><a href="https://neocities.org" target="_blank">neocities.network</a></span></li>
+            <li><span class="contact-key">SPORE.LOG</span><span class="contact-val"><a href="#blog">transmissions.local</a></span></li>
+            <li><span class="contact-key">SIGNAL</span><span class="contact-val">shinigami@root.entity</span></li>
+            <li><span class="contact-key">WIRE.ID</span><span class="contact-val">/entity/shinigami_root</span></li>
+            <li><span class="contact-key">LATTICE</span><span class="contact-val">mycelium.open // always</span></li>
+            <li><span class="contact-key">FREQ</span><span class="contact-val">432.0 hz // earth.tone</span></li>
+          </ul>
+          <canvas class="divider-widget" id="div3" style="margin-top:14px"></canvas>
+          <div style="font-size:11px;color:var(--text-muted);line-height:1.8;margin-top:14px">
+            To establish contact: be still. Find old wood. Press your palm flat against it. If you feel a warmth that should not be there — that is the handshake. The rest follows.
+          </div>
+        </div>
+
+      </div><!-- end .panel -->
+
+      <!-- POST ANCHORS (for blog links) -->
+      <div id="post-001" style="height:0;overflow:hidden"></div>
+      <div id="post-002" style="height:0;overflow:hidden"></div>
+      <div id="post-003" style="height:0;overflow:hidden"></div>
+      <div id="post-004" style="height:0;overflow:hidden"></div>
+      <div id="post-005" style="height:0;overflow:hidden"></div>
+
+    </main>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside id="sidebar-right">
+
+      <!-- QUOTE BOX -->
+      <div class="widget panel">
+        <div class="widget-header">ROOT.TRANSMISSIONS <div class="w-dot"></div></div>
+        <div class="widget-body">
+          <div class="quote-box" id="quote-box">
+            "The forest is not a collection of trees. It is one body, slow-breathing, dreaming in carbon."
+          </div>
+          <div class="quote-nav">
+            <button onclick="prevQuote()">PREV</button>
+            <button onclick="nextQuote()">NEXT</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE THREE.JS MINI -->
+      <div class="widget panel">
+        <div class="widget-header">ENTITY.VIEW <div class="w-dot"></div></div>
+        <div class="widget-body" style="padding:0">
+          <canvas id="entity-canvas" style="width:100%;height:180px;display:block"></canvas>
+        </div>
+      </div>
+
+      <!-- TAG CLOUD -->
+      <div class="widget panel">
+        <div class="widget-header">ROOT.TAXONOMY <div class="w-dot"></div></div>
+        <div class="widget-body">
+          <div class="tag-cloud">
+            <a href="#lore">mycelium</a>
+            <a href="#lore">bioluminescence</a>
+            <a href="#about">entity</a>
+            <a href="#lore">decomposition</a>
+            <a href="#blog">signal</a>
+            <a href="#lore">root</a>
+            <a href="#lore">spore</a>
+            <a href="#about">saprophyte</a>
+            <a href="#blog">wire</a>
+            <a href="#lore">shinigami</a>
+            <a href="#gallery">glow</a>
+            <a href="#lore">network</a>
+            <a href="#about">occult</a>
+            <a href="#lore">fungal</a>
+            <a href="#blog">transmission</a>
+            <a href="#lore">lattice</a>
+            <a href="#lore">death</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAST UPDATED -->
+      <div class="widget panel">
+        <div class="widget-header">LAST.GROWN <div class="w-dot"></div></div>
+        <div class="widget-body" style="text-align:center">
+          <div style="font-size:10px;color:var(--text-muted);letter-spacing:0.15em;margin-bottom:4px">CYCLE UPDATE</div>
+          <div style="font-family:'VT323',monospace;font-size:18px;color:var(--accent2);text-shadow:0 0 8px var(--accent2)" id="last-updated-ts">2026.03.06 // 00:00:00</div>
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);margin:8px auto 0;animation:pulse-dot 1.5s ease-in-out infinite"></div>
+        </div>
+      </div>
+
+      <!-- SECOND INTERACTIVE THREE.JS -->
+      <div class="widget panel">
+        <div class="widget-header">SPORE.FIELD <div class="w-dot"></div></div>
+        <div class="widget-body" style="padding:0">
+          <canvas id="spore-canvas" style="width:100%;height:160px;display:block"></canvas>
+        </div>
+      </div>
+
+      <!-- SIGIL WIDGET -->
+      <div class="widget panel">
+        <div class="widget-header">ACTIVE.SIGIL <div class="w-dot"></div></div>
+        <div class="widget-body" style="text-align:center">
+          <div id="rotating-sigil" style="font-family:'Noto Serif JP',serif;font-size:48px;color:var(--accent);text-shadow:0 0 18px var(--accent),0 0 40px rgba(57,255,106,0.4);animation:glow-pulse 2s ease-in-out infinite;cursor:default">死</div>
+          <div style="font-size:9px;color:var(--text-muted);letter-spacing:0.2em;margin-top:6px" id="sigil-label">DEATH // TRANSITION</div>
+        </div>
+      </div>
+
+    </aside>
+
+  </div><!-- end #layout -->
+
+  <footer id="site-footer">
+    <div>// SHINIGAMI.EXE // ROOT ENTITY // TYPE-IV LIMINAL SAPROPHYTE //</div>
+    <div style="margin-top:4px">
+      <a href="#about">ABOUT</a> &nbsp;|&nbsp;
+      <a href="#blog">TRANSMISSIONS</a> &nbsp;|&nbsp;
+      <a href="#gallery">GALLERY</a> &nbsp;|&nbsp;
+      <a href="#lore">LORE</a> &nbsp;|&nbsp;
+      <a href="#contact">SIGNAL</a>
+    </div>
+    <div style="margin-top:6px;opacity:0.4">the root predates the record // it will outlast the archive</div>
+  </footer>
+
+</div><!-- end #page -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ─────────────────────────────────────────────
+// BACKGROUND: Mycelium root network crawler
+// ─────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  camera.position.set(0, 0, 30);
+
+  function resize() {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Generate mycelium-like root network
+  const lineGroup = new THREE.Group();
+  scene.add(lineGroup);
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+
+  function growBranch(x, y, z, dx, dy, dz, depth, maxDepth, segments) {
+    if (depth > maxDepth) return;
+    const points = [];
+    let cx = x, cy = y, cz = z;
+    for (let i = 0; i <= segments; i++) {
+      points.push(new THREE.Vector3(cx, cy, cz));
+      cx += dx + rnd(-0.15, 0.15);
+      cy += dy + rnd(-0.15, 0.15);
+      cz += dz + rnd(-0.08, 0.08);
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const alpha = Math.max(0.04, 0.35 - depth * 0.06);
+    const mat = new THREE.LineBasicMaterial({
+      color: depth < 2 ? 0x39ff6a : (depth < 4 ? 0x00ffaa : 0x7dff4f),
+      transparent: true, opacity: alpha
+    });
+    lineGroup.add(new THREE.Line(geo, mat));
+
+    // branch
+    const numChildren = depth < 2 ? rnd(2,4) : rnd(1,3);
+    for (let c = 0; c < Math.floor(numChildren); c++) {
+      const ex = points[points.length-1].x;
+      const ey = points[points.length-1].y;
+      const ez = points[points.length-1].z;
+      const angle = rnd(0, Math.PI * 2);
+      const spread = rnd(0.2, 0.6);
+      growBranch(
+        ex, ey, ez,
+        dx * 0.7 + Math.cos(angle) * spread,
+        dy * 0.7 + Math.sin(angle) * spread,
+        dz * 0.5,
+        depth + 1, maxDepth, Math.floor(segments * 0.75)
+      );
+    }
+  }
+
+  // Multiple root origins
+  for (let i = 0; i < 18; i++) {
+    const sx = rnd(-25, 25), sy = rnd(-18, 18);
+    const ang = rnd(0, Math.PI * 2);
+    growBranch(sx, sy, rnd(-2, 2), Math.cos(ang) * 0.3, Math.sin(ang) * 0.3, 0, 0, 5, 10);
+  }
+
+  // Slow rotation + breathe
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.003;
+    lineGroup.rotation.z = Math.sin(t * 0.15) * 0.04;
+    lineGroup.rotation.x = Math.sin(t * 0.1) * 0.02;
+    // subtle scale breathe
+    const s = 1 + Math.sin(t * 0.4) * 0.015;
+    lineGroup.scale.set(s, s, 1);
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ─────────────────────────────────────────────
+// AVATAR CANVAS: Animated sigil portrait
+// ─────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('avatar-canvas');
+  if (!canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const size = canvas.parentElement.offsetWidth || 190;
+  renderer.setSize(size, size);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.z = 4;
+
+  // Central entity form — a growing icosahedron wrapped in root lines
+  const icoGeo = new THREE.IcosahedronGeometry(1, 2);
+  const icoMat = new THREE.MeshBasicMaterial({
+    color: 0x39ff6a, wireframe: true, transparent: true, opacity: 0.25
+  });
+  const ico = new THREE.Mesh(icoGeo, icoMat);
+  scene.add(ico);
+
+  // Inner solid
+  const innerGeo = new THREE.IcosahedronGeometry(0.55, 1);
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: 0x00ffaa, wireframe: false, transparent: true, opacity: 0.08
+  });
+  scene.add(new THREE.Mesh(innerGeo, innerMat));
+
+  // Orbiting root-line ring
+  const ringPoints = [];
+  for (let i = 0; i <= 80; i++) {
+    const a = (i / 80) * Math.PI * 2;
+    const r = 1.5 + Math.sin(a * 7) * 0.18;
+    ringPoints.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(a * 3) * 0.3));
+  }
+  const ringGeo = new THREE.BufferGeometry().setFromPoints(ringPoints);
+  const ringMat = new THREE.LineBasicMaterial({ color: 0x7dff4f, transparent: true, opacity: 0.5 });
+  scene.add(new THREE.Line(ringGeo, ringMat));
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.012;
+    ico.rotation.y = t * 0.4;
+    ico.rotation.x = t * 0.2;
+    const glow = 0.2 + Math.sin(t * 0.8) * 0.08;
+    icoMat.opacity = glow;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ─────────────────────────────────────────────
+// ENTITY CANVAS (right sidebar) — Organic form
+// ─────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('entity-canvas');
+  if (!canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const w = canvas.parentElement.offsetWidth || 190, h = 180;
+  renderer.setSize(w, h);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, w/h, 0.1, 100);
+  camera.position.z = 5;
+
+  // Toroid-adjacent — custom tube path
+  class RootCurve extends THREE.Curve {
+    getPoint(t) {
+      const a = t * Math.PI * 6;
+      const r = 1.4 + Math.sin(t * Math.PI * 4) * 0.4;
+      return new THREE.Vector3(
+        Math.cos(a) * r,
+        Math.sin(a * 0.7) * 1.2,
+        Math.sin(a) * r * 0.5
+      );
+    }
+  }
+  const curve = new RootCurve();
+  const tubeGeo = new THREE.TubeGeometry(curve, 120, 0.03, 6, false);
+  const tubeMat = new THREE.MeshBasicMaterial({ color: 0x39ff6a, transparent: true, opacity: 0.7 });
+  const tube = new THREE.Mesh(tubeGeo, tubeMat);
+  scene.add(tube);
+
+  // Spore particles
+  const sporeCount = 60;
+  const sporePts = [];
+  for (let i = 0; i < sporeCount; i++) {
+    sporePts.push(new THREE.Vector3(
+      (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2
+    ));
+  }
+  const sporeGeo = new THREE.BufferGeometry().setFromPoints(sporePts);
+  const sporeMat = new THREE.PointsMaterial({ color: 0x00ffaa, size: 0.06, transparent: true, opacity: 0.7 });
+  const spores = new THREE.Points(sporeGeo, sporeMat);
+  scene.add(spores);
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+    tube.rotation.y = t * 0.3;
+    tube.rotation.x = Math.sin(t * 0.2) * 0.3;
+    sporeMat.opacity = 0.5 + Math.sin(t) * 0.3;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ─────────────────────────────────────────────
+// SPORE CANVAS (right sidebar) — particle drift
+// ─────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('spore-canvas');
+  if (!canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  const w = canvas.parentElement.offsetWidth || 190, h = 160;
+  renderer.setSize(w, h);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, w/h, 0.1, 50);
+  camera.position.z = 8;
+
+  const count = 200;
+  const positions = new Float32Array(count * 3);
+  const velocities = [];
+  for (let i = 0; i < count; i++) {
+    positions[i*3]   = (Math.random() - 0.5) * 12;
+    positions[i*3+1] = (Math.random() - 0.5) * 8;
+    positions[i*3+2] = (Math.random() - 0.5) * 4;
+    velocities.push({ x: (Math.random()-0.5)*0.008, y: (Math.random()-0.5)*0.008 + 0.003, z: 0 });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({ color: 0x7dff4f, size: 0.12, transparent: true, opacity: 0.6 });
+  const pts = new THREE.Points(geo, mat);
+  scene.add(pts);
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.01;
+    const pos = geo.attributes.position.array;
+    for (let i = 0; i < count; i++) {
+      pos[i*3]   += velocities[i].x + Math.sin(t + i) * 0.002;
+      pos[i*3+1] += velocities[i].y;
+      pos[i*3+2] += velocities[i].z;
+      if (pos[i*3+1] > 5) pos[i*3+1] = -5;
+    }
+    geo.attributes.position.needsUpdate = true;
+    mat.opacity = 0.4 + Math.sin(t * 0.5) * 0.2;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ─────────────────────────────────────────────
+// DIVIDER WIDGETS — oscilloscope root signals
+// ─────────────────────────────────────────────
+function makeDivider(id, color1, color2) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  const w = canvas.parentElement.offsetWidth || 600, h = 70;
+  canvas.style.width = '100%'; canvas.style.height = h + 'px';
+  renderer.setSize(w, h);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-w/2, w/2, h/2, -h/2, 0.1, 10);
+  camera.position.z = 1;
+
+  const segments = 180;
+  const pts = [];
+  const pts2 = [];
+  for (let i = 0; i <= segments; i++) {
+    pts.push(new THREE.Vector3(-w/2 + (i/segments)*w, 0, 0));
+    pts2.push(new THREE.Vector3(-w/2 + (i/segments)*w, 0, 0));
+  }
+  const geo1 = new THREE.BufferGeometry().setFromPoints(pts);
+  const geo2 = new THREE.BufferGeometry().setFromPoints(pts2);
+  const mat1 = new THREE.LineBasicMaterial({ color: color1 || 0x39ff6a, transparent: true, opacity: 0.7 });
+  const mat2 = new THREE.LineBasicMaterial({ color: color2 || 0x00ffaa, transparent: true, opacity: 0.4 });
+  const line1 = new THREE.Line(geo1, mat1);
+  const line2 = new THREE.Line(geo2, mat2);
+  scene.add(line1, line2);
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.04;
+    const p1 = geo1.attributes.position.array;
+    const p2 = geo2.attributes.position.array;
+    for (let i = 0; i <= segments; i++) {
+      const x = i / segments;
+      p1[i*3+1] = Math.sin(x * Math.PI * 6 + t) * 14 + Math.sin(x * Math.PI * 3.3 + t * 0.7) * 7;
+      p2[i*3+1] = Math.sin(x * Math.PI * 4 + t * 1.3) * 10 + Math.cos(x * Math.PI * 8 + t * 0.5) * 5;
+    }
+    geo1.attributes.position.needsUpdate = true;
+    geo2.attributes.position.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+makeDivider('div1', 0x39ff6a, 0x00ffaa);
+makeDivider('div2', 0x7dff4f, 0x39ff6a);
+makeDivider('div3', 0x00ffaa, 0x7dff4f);
+
+// ─────────────────────────────────────────────
+// GALLERY CANVASES — each a unique mini scene
+// ─────────────────────────────────────────────
+function makeGalleryCanvas(id, type) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const size = canvas.parentElement.offsetWidth || 160;
+  renderer.setSize(size, size);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 50);
+  camera.position.z = 4;
+
+  const colors = [0x39ff6a, 0x00ffaa, 0x7dff4f, 0xb6ffe0];
+
+  if (type === 0) {
+    // Root threads
+    for (let i = 0; i < 8; i++) {
+      const pts = [];
+      for (let j = 0; j <= 20; j++) pts.push(new THREE.Vector3((j/20)*3-1.5, Math.sin(j*0.5+i)*0.4, (Math.random()-0.5)));
+      const g = new THREE.BufferGeometry().setFromPoints(pts);
+      scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: colors[i%colors.length], transparent:true, opacity:0.6 })));
+    }
+  } else if (type === 1) {
+    // Spore drift
+    const sp = [];
+    for (let i = 0; i < 120; i++) sp.push(new THREE.Vector3((Math.random()-0.5)*4,(Math.random()-0.5)*4,(Math.random()-0.5)*2));
+    const g = new THREE.BufferGeometry().setFromPoints(sp);
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x39ff6a, size: 0.07, transparent:true, opacity:0.8 })));
+  } else if (type === 2) {
+    // Octahedron
+    const geo = new THREE.OctahedronGeometry(1.2, 2);
+    scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x00ffaa, wireframe:true, transparent:true, opacity:0.4 })));
+  } else if (type === 3) {
+    // Ring
+    const geo = new THREE.TorusGeometry(1.2, 0.02, 4, 80);
+    scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x7dff4f, transparent:true, opacity:0.7 })));
+    const geo2 = new THREE.TorusGeometry(0.8, 0.015, 4, 60);
+    scene.add(new THREE.Mesh(geo2, new THREE.MeshBasicMaterial({ color: 0x39ff6a, transparent:true, opacity:0.5 })));
+  } else if (type === 4) {
+    // Decay — fragmented icosahedron
+    const geo = new THREE.IcosahedronGeometry(1, 1);
+    const m = new THREE.MeshBasicMaterial({ color: 0x39ff6a, wireframe:true, transparent:true, opacity:0.5 });
+    const mesh = new THREE.Mesh(geo, m);
+    scene.add(mesh);
+  } else {
+    // Wire mesh grid
+    for (let x = -2; x <= 2; x++) {
+      const p = [new THREE.Vector3(x, -2, 0), new THREE.Vector3(x, 2, 0)];
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), new THREE.LineBasicMaterial({color:0x39ff6a,transparent:true,opacity:0.25})));
+    }
+    for (let y = -2; y <= 2; y++) {
+      const p = [new THREE.Vector3(-2, y, 0), new THREE.Vector3(2, y, 0)];
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p), new THREE.LineBasicMaterial({color:0x39ff6a,transparent:true,opacity:0.25})));
+    }
+  }
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.015;
+    scene.rotation.y = t * 0.3;
+    scene.rotation.x = Math.sin(t * 0.2) * 0.2;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+for (let i = 1; i <= 6; i++) makeGalleryCanvas('gc'+i, i-1);
+
+// ─────────────────────────────────────────────
+// TAB SYSTEM
+// ─────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+  });
+});
+
+// ─────────────────────────────────────────────
+// NAV → TAB INTEGRATION
+// ─────────────────────────────────────────────
+const navTabMap = { about:'about', blog:'blog', gallery:'gallery', lore:'lore', contact:'contact' };
+document.querySelectorAll('#site-nav a').forEach(a => {
+  a.addEventListener('click', function(e) {
+    const hash = this.getAttribute('href').replace('#','');
+    if (navTabMap[hash]) {
+      e.preventDefault();
+      document.querySelector(`.tab-btn[data-tab="${navTabMap[hash]}"]`).click();
+    }
+    document.querySelectorAll('#site-nav a').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// ─────────────────────────────────────────────
+// QUOTES
+// ─────────────────────────────────────────────
+const quotes = [
+  '"The forest is not a collection of trees. It is one body, slow-breathing, dreaming in carbon."',
+  '"Death does not arrive. It was always already here, patient, wearing the shape of the soil."',
+  '"Every wire is a root that forgot what it was growing toward."',
+  '"The mycelium does not know the word network. It simply is the network."',
+  '"To glow from within is not a gift. It is a consequence of having digested enough darkness."',
+  '"The shinigami arrives soft-footed, wearing spores like a crown, trailing the smell of old wood and rain."',
+  '"You are being composted. This is not a threat. It is a description of the process by which you will become something useful."'
+];
+let qIdx = 0;
+function showQuote() { document.getElementById('quote-box').textContent = quotes[qIdx]; }
+function nextQuote() { qIdx = (qIdx + 1) % quotes.length; showQuote(); }
+function prevQuote() { qIdx = (qIdx - 1 + quotes.length) % quotes.length; showQuote(); }
+
+// ─────────────────────────────────────────────
+// ROTATING SIGIL
+// ─────────────────────────────────────────────
+const sigils = [
+  { g:'死', l:'DEATH // TRANSITION' },
+  { g:'根', l:'ROOT // ANCHOR' },
+  { g:'光', l:'GLOW // SIGNAL' },
+  { g:'菌', l:'FUNGAL // NETWORK' },
+  { g:'網', l:'NET // LATTICE' },
+  { g:'孢', l:'SPORE // SEED' },
+  { g:'静', l:'STILLNESS // LISTEN' },
+  { g:'腐', l:'DECAY // RENEWAL' }
+];
+let sIdx = 0;
+setInterval(() => {
+  sIdx = (sIdx + 1) % sigils.length;
+  document.getElementById('rotating-sigil').textContent = sigils[sIdx].g;
+  document.getElementById('sigil-label').textContent = sigils[sIdx].l;
+}, 3000);
+
+// ─────────────────────────────────────────────
+// VISITOR COUNTER
+// ─────────────────────────────────────────────
+let visitorBase = 88432;
+function updateVisitor() {
+  visitorBase += Math.floor(Math.random() * 3);
+  document.getElementById('visitor-num').textContent = String(visitorBase).padStart(6, '0');
+}
+updateVisitor();
+setInterval(updateVisitor, 7000);
+
+// ─────────────────────────────────────────────
+// LAST UPDATED TIMESTAMP
+// ─────────────────────────────────────────────
+function updateTimestamp() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const mo = String(now.getMonth()+1).padStart(2,'0');
+  const d = String(now.getDate()).padStart(2,'0');
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('last-updated-ts').textContent = `${y}.${mo}.${d} // ${h}:${m}:${s}`;
+}
+updateTimestamp();
+setInterval(updateTimestamp, 1000);
+</script>
+</body>
+</html>
